@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chicken Centre Management Application (CCMA)</title>
+<link id="favicon" rel="icon" type="image/svg+xml" href="">
+<link id="shortcut-icon" rel="shortcut icon" type="image/svg+xml" href="">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #c0392b;
+    --primary-dark: #96281b;
+    --accent: #f39c12;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #2c3e50;
+    --muted: #7f8c8d;
+    --border: #dfe6e9;
+    --success: #27ae60;
+    --danger: #e74c3c;
+    --info: #2980b9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+  .hidden { display: none !important; }
+
+  /* Login */
+  #login-screen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #c0392b 0%, #e67e22 100%); padding: 16px;
+  }
+  .login-card {
+    background: #fff; padding: 32px 24px; border-radius: 16px; width: 100%; max-width: 380px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.2); text-align: center;
+  }
+  .login-card img { width: 88px; height: 88px; margin-bottom: 10px; }
+  .login-card h1 { font-size: 1.25rem; color: var(--primary); margin-bottom: 4px; }
+  .login-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+
+  /* Layout */
+  .app-shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px; background: #1e272e; color: #fff; display: flex; flex-direction: column;
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 100; transition: transform 0.25s;
+  }
+  .sidebar-header {
+    padding: 16px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .sidebar-header img { width: 42px; height: 42px; background: #fff; border-radius: 50%; padding: 2px; }
+  .sidebar-header .brand { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+  .nav-list { flex: 1; padding: 10px 0; overflow-y: auto; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 12px 18px; color: #d2dae2;
+    cursor: pointer; font-size: 0.92rem; border-left: 3px solid transparent;
+  }
+  .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.08); color: #fff; border-left-color: var(--accent); }
+  .sidebar-footer { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; }
+
+  .main-wrap { flex: 1; margin-left: 240px; display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    background: #fff; padding: 12px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .menu-btn { display: none; background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text); }
+  .stock-pill {
+    background: #eafaf1; color: var(--success); border: 1px solid #a9dfbf;
+    padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 0.85rem;
+  }
+  .stock-pill.low { background: #fdedec; color: var(--danger); border-color: #f5b7b1; }
+  .content { padding: 18px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+  /* Cards & Grids */
+  .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi-card {
+    background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .kpi-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  .kpi-val { font-size: 1.35rem; font-weight: 700; color: var(--text); }
+  .card {
+    background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+    padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px;
+  }
+  .card-title { font-size: 1.05rem; font-weight: 700; }
+
+  /* Forms & Buttons */
+  .form-group { margin-bottom: 12px; text-align: left; }
+  .form-group label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+  input, select, textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 0.92rem; background: #fff; color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 0.86rem; font-weight: 600; text-decoration: none;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-info { background: var(--info); color: #fff; }
+  .btn-warning { background: var(--accent); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab-btn {
+    padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border);
+    background: #fff; cursor: pointer; font-size: 0.84rem; font-weight: 600;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { background: #f8f9fa; font-weight: 700; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+  .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.74rem; font-weight: 700; }
+  .badge-red { background: #fdedec; color: var(--danger); }
+  .badge-green { background: #eafaf1; color: var(--success); }
+  .badge-blue { background: #ebf5fb; color: var(--info); }
+  .badge-amber { background: #fef5e7; color: #d35400; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 520px;
+    max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted); }
+  .inline-box {
+    background: #fef9e7; border: 1px dashed var(--accent); padding: 12px;
+    border-radius: 8px; margin-bottom: 12px;
+  }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: #1e272e; color: #fff;
+    padding: 10px 16px; border-radius: 8px; font-size: 0.86rem; z-index: 300;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+
+  /* Print Area */
+  #print-area { display: none; }
+  @media print {
+    body.printing-mode > *:not(#print-area) { display: none !important; }
+    body.printing-mode #print-area { display: block !important; padding: 12px; color: #000; background: #fff; }
+  }
+
+  @media (max-width: 820px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main-wrap { margin-left: 0; }
+    .menu-btn { display: inline-block; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-card">
+    <img id="login-logo" alt="CCMA Logo">
+    <h1>Chicken Centre Management Application</h1>
+    <p>(CCMA) — Sign in to continue</p>
+    <form id="login-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="login-user" required autocomplete="username" placeholder="Enter username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-pass" required autocomplete="current-password" placeholder="Enter password">
+      </div>
+      <div id="login-error" style="color:var(--danger);font-size:0.84rem;margin-bottom:10px;" class="hidden">Invalid username or password.</div>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Sign In</button>
+    </form>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-shell" class="app-shell hidden">
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <img id="sidebar-logo" alt="CCMA">
+      <div class="brand">CCMA<br><span style="font-size:0.72rem;font-weight:400;color:#bdc3c7;">Chicken Centre App</span></div>
+    </div>
+    <nav class="nav-list" id="nav-list"></nav>
+    <div class="sidebar-footer">
+      <div id="user-badge" style="margin-bottom:8px;"></div>
+      <button class="btn btn-outline btn-sm" style="width:100%;" onclick="logout()">Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+        <h2 id="page-title" style="font-size:1.05rem;">Dashboard</h2>
+      </div>
+      <div id="live-stock-pill" class="stock-pill">Live Stock: 0 kg</div>
+    </header>
+    <main id="main-content" class="content"></main>
+  </div>
+</div>
+
+<!-- MODAL CONTAINER -->
+<div id="modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+  <div id="modal-box" class="modal"></div>
+</div>
+
+<!-- PRINT AREA -->
+<div id="print-area"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+// === MASCOT SVG DATA URI ===
+const MASCOT_SVG = `data:image/svg+xml;utf8,` + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <circle cx="60" cy="60" r="56" fill="#fff5f5" stroke="#c0392b" stroke-width="4"/>
+  <path d="M52 24 C48 12, 62 10, 64 20 C70 12, 82 18, 74 28 Z" fill="#e74c3c" stroke="#2c3e50" stroke-width="2.5"/>
+  <ellipse cx="60" cy="68" rx="28" ry="30" fill="#ffffff" stroke="#2c3e50" stroke-width="3"/>
+  <circle cx="62" cy="42" r="18" fill="#ffffff" stroke="#2c3e50" stroke-width="3"/>
+  <circle cx="56" cy="39" r="3" fill="#2c3e50"/><circle cx="67" cy="39" r="3" fill="#2c3e50"/>
+  <path d="M46 44 L34 49 L47 53 Z" fill="#f39c12" stroke="#2c3e50" stroke-width="2.5"/>
+  <path d="M52 54 C50 63, 60 63, 58 54 Z" fill="#e74c3c" stroke="#2c3e50" stroke-width="2"/>
+  <path d="M36 66 C22 58, 18 68, 30 76" fill="#ffffff" stroke="#2c3e50" stroke-width="3"/>
+  <path d="M84 66 C98 58, 102 68, 90 76" fill="#ffffff" stroke="#2c3e50" stroke-width="3"/>
+  <path d="M50 96 L46 106 M50 106 L55 106 M70 96 L74 106 M70 106 L65 106" stroke="#f39c12" stroke-width="3.5" stroke-linecap="round"/>
+</svg>`);
+
+document.getElementById('favicon').href = MASCOT_SVG;
+document.getElementById('shortcut-icon').href = MASCOT_SVG;
+document.getElementById('login-logo').src = MASCOT_SVG;
+document.getElementById('sidebar-logo').src = MASCOT_SVG;
+
+// === DEFAULT DATA ===
+const STORAGE_KEY = 'ccma_app_data_v3';
+const BASE_STOCK_DATE = '2026-01-16';
+
+function getTodayDate() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getDefaultData() {
+  return {
+    startingStock: { date: BASE_STOCK_DATE, weight: 210 },
+    users: [
+      { id: 1, username: 'Romi', password: '123romi', email: 'trueman005s@gmail.com', role: 'Admin' },
+      { id: 2, username: 'Suraj', password: '123suraj', email: 'surajchickencenter@gmail.com', role: 'Staff' }
+    ],
+    customers: [
+      { id: 2, name: 'Reemi', address: 'Wangkhei', phone: '8865654552', email: '' },
+      { id: 3, name: 'Nomita', address: 'Keikhu', phone: '1234567892', email: '' },
+      { id: 4, name: 'Bikram', address: 'Kongpal', phone: '1234567890', email: '' }
+    ],
+    suppliers: [
+      { id: 1, name: 'Gautam', address: 'Wangkhei', phone: '8794156242', email: '' },
+      { id: 6, name: 'Reemi', address: 'Lamphal', phone: '1234567890', email: '' }
+    ],
+    sales: [
+      { id: '019bea7b', date: '2026-01-07', customerId: 3, customerName: 'Nomita', weight: 3, rate: 240, amount: 720, paid: 700, due: 20, discount: 0, notes: '' },
+      { id: 'f311f47c', date: '2026-01-07', customerId: 4, customerName: 'Bikram', weight: 10, rate: 230, amount: 2300, paid: 2000, due: 0, discount: 300, notes: 'Discount' },
+      { id: '24943f83', date: '2026-01-08', customerId: 3, customerName: 'Nomita', weight: 10, rate: 250, amount: 2500, paid: 1300, due: 1175, discount: 25, notes: 'Discount' },
+      { id: '2745d85e', date: '2026-01-09', customerId: 4, customerName: 'Bikram', weight: 15, rate: 250, amount: 3750, paid: 3750, due: 0, discount: 0, notes: '' },
+      { id: '2874fc7d', date: '2026-01-10', customerId: 2, customerName: 'Reemi', weight: 2.5, rate: 250, amount: 625, paid: 600, due: 0, discount: 25, notes: 'Discount' },
+      { id: '6efde614', date: '2026-01-11', customerId: 4, customerName: 'Bikram', weight: 15, rate: 250, amount: 3750, paid: 3700, due: 50, discount: 0, notes: '' },
+      { id: '38b61f06', date: '2026-01-12', customerId: 3, customerName: 'Nomita', weight: 2, rate: 250, amount: 500, paid: 500, due: 0, discount: 0, notes: '' },
+      { id: '4cf32642', date: '2026-01-13', customerId: 4, customerName: 'Bikram', weight: 5, rate: 250, amount: 1250, paid: 1250, due: 0, discount: 0, notes: '' },
+      { id: '293069cd', date: '2026-01-14', customerId: 2, customerName: 'Reemi', weight: 2.5, rate: 250, amount: 625, paid: 625, due: 0, discount: 0, notes: '' },
+      { id: '555393b3', date: '2026-01-15', customerId: 2, customerName: 'Reemi', weight: 10, rate: 250, amount: 2500, paid: 2500, due: 0, discount: 0, notes: '' },
+      { id: '04c042c7', date: '2026-01-16', customerId: 4, customerName: 'Bikram', weight: 100, rate: 250, amount: 25000, paid: 15000, due: 10000, discount: 0, notes: 'Due 10000' }
+    ],
+    supplies: [
+      { id: '560d8e69', date: '2026-01-09', supplierId: 1, supplierName: 'Gautam', weight: 30, rate: 200, amount: 6000, paid: 4000, due: 2000, notes: '' },
+      { id: '2cd06fcb', date: '2026-01-09', supplierId: 1, supplierName: 'Gautam', weight: 10, rate: 120, amount: 1200, paid: 1200, due: 0, notes: '' },
+      { id: 'ff515447', date: '2026-01-10', supplierId: 6, supplierName: 'Reemi', weight: 10, rate: 150, amount: 1500, paid: 1000, due: 500, notes: '' },
+      { id: '1256cf56', date: '2026-01-10', supplierId: 1, supplierName: 'Gautam', weight: 10, rate: 150, amount: 1500, paid: 1500, due: 0, notes: '' },
+      { id: '87539479', date: '2026-01-11', supplierId: 1, supplierName: 'Gautam', weight: 20, rate: 200, amount: 4000, paid: 3500, due: 500, notes: '' },
+      { id: '5aa8160a', date: '2026-01-12', supplierId: 6, supplierName: 'Reemi', weight: 20, rate: 210, amount: 4200, paid: 4200, due: 0, notes: '' },
+      { id: '06b6f96c', date: '2026-01-13', supplierId: 1, supplierName: 'Gautam', weight: 20, rate: 200, amount: 4000, paid: 4000, due: 0, notes: '' },
+      { id: '3d17f42f', date: '2026-01-14', supplierId: 6, supplierName: 'Reemi', weight: 10, rate: 200, amount: 2000, paid: 2000, due: 0, notes: '' },
+      { id: 'c3e2ee3e', date: '2026-01-15', supplierId: 1, supplierName: 'Gautam', weight: 10, rate: 200, amount: 2000, paid: 2000, due: 0, notes: '' },
+      { id: '29accf57', date: '2026-01-16', supplierId: 6, supplierName: 'Reemi', weight: 200, rate: 200, amount: 40000, paid: 40000, due: 0, notes: '' }
+    ],
+    activityLogs: []
+  };
+}
+
+let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || getDefaultData();
+let currentUser = null;
+let currentPage = 'dashboard';
+let dashPeriod = 'today';
+let dashChart = null;
+
+function saveDB() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  updateStockPill();
+}
+
+function logActivity(action, module, details) {
+  const now = new Date();
+  db.activityLogs.unshift({
+    id: 'LOG-' + Date.now().toString(36).toUpperCase(),
+    date: getTodayDate(),
+    time: now.toTimeString().slice(0, 8),
+    user: currentUser ? `${currentUser.username} (${currentUser.role})` : 'System',
+    action,
+    module,
+    details
+  });
+  saveDB();
+}
+
+function getLiveStock() {
+  const baseDate = db.startingStock.date || BASE_STOCK_DATE;
+  const supplied = db.supplies.filter(s => s.date >= baseDate).reduce((a, b) => a + Number(b.weight || 0), 0);
+  const sold = db.sales.filter(s => s.date >= baseDate).reduce((a, b) => a + Number(b.weight || 0), 0);
+  return Math.max(0, Number((Number(db.startingStock.weight || 0) + supplied - sold).toFixed(2)));
+}
+
+function updateStockPill() {
+  const stock = getLiveStock();
+  const el = document.getElementById('live-stock-pill');
+  el.textContent = `Live Stock: ${stock} kg`;
+  el.className = 'stock-pill' + (stock <= 20 ? ' low' : '');
+}
+
+function isAdmin() { return currentUser && currentUser.role === 'Admin'; }
+function fmtMoney(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+function genId() { return Math.random().toString(16).slice(2, 10); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 2600);
+}
+function copyText(text, label = 'Copied!') {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast(label)).catch(() => fallbackCopy(text, label));
+  } else { fallbackCopy(text, label); }
+}
+function fallbackCopy(text, label) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast(label); } catch (e) { toast('Copy failed'); }
+  document.body.removeChild(ta);
+}
+
+// === AUTH ===
+document.getElementById('login-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const found = db.users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p);
+  if (!found) {
+    document.getElementById('login-error').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('login-error').classList.add('hidden');
+  currentUser = found;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  document.getElementById('user-badge').innerHTML = `<strong>${found.username}</strong> <span class="badge ${found.role==='Admin'?'badge-red':'badge-blue'}">${found.role}</span>`;
+  buildNav();
+  updateStockPill();
+  navigate('dashboard');
+});
+
+function logout() {
+  currentUser = null;
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-form').reset();
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+function buildNav() {
+  const items = [
+    { id: 'dashboard', label: '📊 Dashboard' },
+    { id: 'sales', label: '🛒 Sales' }
+  ];
+  if (isAdmin()) {
+    items.push(
+      { id: 'supplies', label: '📦 Supply / Stock' },
+      { id: 'customers', label: '👥 Customers' },
+      { id: 'suppliers', label: '🚚 Suppliers' },
+      { id: 'reports', label: '📄 Reports' },
+      { id: 'users', label: '🔐 Users' },
+      { id: 'logs', label: '🕒 Activity Log' }
+    );
+  }
+  document.getElementById('nav-list').innerHTML = items.map(i =>
+    `<div class="nav-item ${currentPage===i.id?'active':''}" onclick="navigate('${i.id}')">${i.label}</div>`
+  ).join('');
+}
+
+function navigate(page) {
+  if (!isAdmin() && !['dashboard', 'sales'].includes(page)) page = 'dashboard';
+  currentPage = page;
+  document.getElementById('sidebar').classList.remove('open');
+  buildNav();
+  const titles = {
+    dashboard: 'Dashboard', sales: 'Sales Management', supplies: 'Supply & Stock',
+    customers: 'Customers', suppliers: 'Suppliers', reports: 'Reports & Export',
+    users: 'User Management', logs: 'Admin Activity Log'
+  };
+  document.getElementById('page-title').textContent = titles[page] || 'CCMA';
+  if (page === 'dashboard') renderDashboard();
+  else if (page === 'sales') renderSales();
+  else if (page === 'supplies') renderSupplies();
+  else if (page === 'customers') renderCustomers();
+  else if (page === 'suppliers') renderSuppliers();
+  else if (page === 'reports') renderReports();
+  else if (page === 'users') renderUsers();
+  else if (page === 'logs') renderLogs();
+}
+
+// === DASHBOARD ===
+function getPeriodStats(period) {
+  const refDate = getTodayDate();
+  const filterFn = d => {
+    if (period === 'today') return d === refDate;
+    if (period === 'month') return d.slice(0, 7) === refDate.slice(0, 7);
+    return d.slice(0, 4) === refDate.slice(0, 4);
+  };
+  const list = db.sales.filter(s => filterFn(s.date));
+  return {
+    kg: list.reduce((a, b) => a + Number(b.weight), 0),
+    sales: list.reduce((a, b) => a + Number(b.amount), 0),
+    earned: list.reduce((a, b) => a + Number(b.paid), 0),
+    due: list.reduce((a, b) => a + Number(b.due), 0)
+  };
+}
+
+function renderDashboard() {
+  const todayStr = getTodayDate();
+  const sToday = getPeriodStats('today');
+  const sMonth = getPeriodStats('month');
+  const sYear = getPeriodStats('year');
+  const cur = dashPeriod === 'today' ? sToday : (dashPeriod === 'month' ? sMonth : sYear);
+  const liveStock = getLiveStock();
+
+  // Pending dues grouped
+  const custDueMap = {};
+  db.sales.filter(s => s.due > 0).forEach(s => {
+    if (!custDueMap[s.customerName]) custDueMap[s.customerName] = { name: s.customerName, id: s.customerId, due: 0, date: s.date };
+    custDueMap[s.customerName].due += Number(s.due);
+    if (s.date > custDueMap[s.customerName].date) custDueMap[s.customerName].date = s.date;
+  });
+  const supDueMap = {};
+  db.supplies.filter(s => s.due > 0).forEach(s => {
+    if (!supDueMap[s.supplierName]) supDueMap[s.supplierName] = { name: s.supplierName, id: s.supplierId, due: 0, date: s.date };
+    supDueMap[s.supplierName].due += Number(s.due);
+    if (s.date > supDueMap[s.supplierName].date) supDueMap[s.supplierName].date = s.date;
+  });
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="tabs">
+      <button class="tab-btn ${dashPeriod==='today'?'active':''}" onclick="dashPeriod='today';renderDashboard()">Today (${todayStr})</button>
+      <button class="tab-btn ${dashPeriod==='month'?'active':''}" onclick="dashPeriod='month';renderDashboard()">Monthly</button>
+      <button class="tab-btn ${dashPeriod==='year'?'active':''}" onclick="dashPeriod='year';renderDashboard()">Yearly</button>
+    </div>
+
+    <div class="grid-kpi">
+      <div class="kpi-card"><div class="kpi-label">Live Remaining Stock</div><div class="kpi-val" style="color:var(--success)">${liveStock} kg</div></div>
+      <div class="kpi-card"><div class="kpi-label">Kg Sold</div><div class="kpi-val">${cur.kg} kg</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Sales</div><div class="kpi-val">${fmtMoney(cur.sales)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Earned (Paid)</div><div class="kpi-val" style="color:var(--info)">${fmtMoney(cur.earned)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Pending Due</div><div class="kpi-val" style="color:var(--danger)">${fmtMoney(cur.due)}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Today / Monthly / Yearly Summary</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Period</th><th>Kg Sold</th><th>Total Sales</th><th>Earned (Paid)</th><th>Pending Due</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Today</strong></td><td>${sToday.kg} kg</td><td>${fmtMoney(sToday.sales)}</td><td>${fmtMoney(sToday.earned)}</td><td style="color:var(--danger)">${fmtMoney(sToday.due)}</td></tr>
+            <tr><td><strong>Monthly</strong></td><td>${sMonth.kg} kg</td><td>${fmtMoney(sMonth.sales)}</td><td>${fmtMoney(sMonth.earned)}</td><td style="color:var(--danger)">${fmtMoney(sMonth.due)}</td></tr>
+            <tr><td><strong>Yearly</strong></td><td>${sYear.kg} kg</td><td>${fmtMoney(sYear.sales)}</td><td>${fmtMoney(sYear.earned)}</td><td style="color:var(--danger)">${fmtMoney(sYear.due)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Recent 7-Day Sales Trend</div></div>
+      <div style="height:240px;"><canvas id="salesChart"></canvas></div>
+    </div>
+
+    <div class="form-row">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Customers with Pending Due</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Customer</th><th>Due</th><th>Latest Date</th>${isAdmin()?'<th>Action</th>':''}</tr></thead>
+            <tbody>
+              ${Object.values(custDueMap).length ? Object.values(custDueMap).map(c => `
+                <tr>
+                  <td><strong>${c.name}</strong></td>
+                  <td style="color:var(--danger);font-weight:700">${fmtMoney(c.due)}</td>
+                  <td>${c.date}</td>
+                  ${isAdmin()?`<td><button class="btn btn-info btn-sm" onclick="openEmailModal('customer', ${c.id})">✉ Email</button></td>`:''}
+                </tr>`).join('') : '<tr><td colspan="4">No pending customer dues.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Suppliers with Pending Due</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Supplier</th><th>Due</th><th>Latest Date</th>${isAdmin()?'<th>Action</th>':''}</tr></thead>
+            <tbody>
+              ${Object.values(supDueMap).length ? Object.values(supDueMap).map(s => `
+                <tr>
+                  <td><strong>${s.name}</strong></td>
+                  <td style="color:var(--danger);font-weight:700">${fmtMoney(s.due)}</td>
+                  <td>${s.date}</td>
+                  ${isAdmin()?`<td><button class="btn btn-info btn-sm" onclick="openEmailModal('supplier', ${s.id})">✉ Email</button></td>`:''}
+                </tr>`).join('') : '<tr><td colspan="4">No pending supplier dues.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (typeof Chart !== 'undefined') {
+    const dates = [...new Set(db.sales.map(s => s.date))].sort().slice(-7);
+    const amounts = dates.map(d => db.sales.filter(s => s.date === d).reduce((a, b) => a + Number(b.amount), 0));
+    const ctx = document.getElementById('salesChart');
+    if (dashChart) dashChart.destroy();
+    dashChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: dates, datasets: [{ label: 'Sales (₹)', data: amounts, backgroundColor: '#c0392b', borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+}
+
+// === SALES ===
+function renderSales() {
+  const rows = [...db.sales].sort((a, b) => b.date.localeCompare(a.date));
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Sales Records</div>
+        <button class="btn btn-primary" onclick="openSaleModal()">+ New Sale</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Customer</th><th>Weight</th><th>Rate</th><th>Amount</th><th>Paid</th><th>Due</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${rows.map(s => `
+              <tr>
+                <td>${s.date}</td>
+                <td><strong>${s.customerName}</strong></td>
+                <td>${s.weight} kg</td>
+                <td>${fmtMoney(s.rate)}</td>
+                <td>${fmtMoney(s.amount)}</td>
+                <td>${fmtMoney(s.paid)}</td>
+                <td style="color:${s.due>0?'var(--danger)':'var(--success)'};font-weight:700">${fmtMoney(s.due)}</td>
+                <td>
+                  <button class="btn btn-outline btn-sm" onclick="openSaleModal('${s.id}')">Edit</button>
+                  <button class="btn btn-info btn-sm" onclick="openReceiptModal('sale','${s.id}','RECEIPT')">🖨 Receipt</button>
+                  ${isAdmin()?`<button class="btn btn-danger btn-sm" onclick="deleteSale('${s.id}')">Del</button>`:''}
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openSaleModal(editId = null) {
+  const sale = editId ? db.sales.find(s => s.id === editId) : null;
+  const live = getLiveStock();
+  const maxAllowed = sale ? Number((live + Number(sale.weight)).toFixed(2)) : live;
+
+  if (!sale && live <= 0) {
+    toast('Out of stock! Live stock is 0 kg. Add stock before selling.');
+    return;
+  }
+
+  openModal(`
+    <div class="modal-header">
+      <h3>${sale ? 'Edit Sale' : 'New Sale'} (Available: ${maxAllowed} kg)</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <form id="sale-form">
+      <div class="form-row">
+        <div class="form-group"><label>Date</label><input type="date" id="s-date" value="${sale ? sale.date : getTodayDate()}" required></div>
+        <div class="form-group">
+          <label>Customer</label>
+          <select id="s-cust" onchange="document.getElementById('new-cust-box').classList.toggle('hidden', this.value !== '__new__')">
+            ${db.customers.map(c => `<option value="${c.id}" ${sale && sale.customerId==c.id?'selected':''}>${c.name}</option>`).join('')}
+            <option value="__new__">+ Add New Customer</option>
+          </select>
+        </div>
+      </div>
+      <div id="new-cust-box" class="inline-box hidden">
+        <div style="font-weight:700;font-size:0.84rem;margin-bottom:8px;">New Customer Details</div>
+        <div class="form-row">
+          <div class="form-group"><label>Name *</label><input id="nc-name" placeholder="Customer name"></div>
+          <div class="form-group"><label>Phone</label><input id="nc-phone" placeholder="Phone"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Address</label><input id="nc-addr" placeholder="Address"></div>
+          <div class="form-group"><label>Email (Optional)</label><input id="nc-email" type="email" placeholder="Email"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Weight (kg)</label><input type="number" step="0.1" id="s-weight" value="${sale ? sale.weight : ''}" required oninput="calcSale()"></div>
+        <div class="form-group"><label>Rate (₹/kg)</label><input type="number" id="s-rate" value="${sale ? sale.rate : 250}" required oninput="calcSale()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Amount (₹)</label><input type="number" id="s-amount" value="${sale ? sale.amount : 0}" readonly></div>
+        <div class="form-group"><label>Discount (₹)</label><input type="number" id="s-disc" value="${sale ? sale.discount : 0}" oninput="calcSale()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Paid (₹)</label><input type="number" id="s-paid" value="${sale ? sale.paid : 0}" oninput="calcSale()"></div>
+        <div class="form-group"><label>Due (₹)</label><input type="number" id="s-due" value="${sale ? sale.due : 0}" readonly></div>
+      </div>
+      <div class="form-group"><label>Notes</label><input id="s-notes" value="${sale ? sale.notes : ''}"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">${sale ? 'Update Sale' : 'Save Sale'}</button>
+    </form>
+  `);
+
+  window.calcSale = () => {
+    const w = Number(document.getElementById('s-weight').value || 0);
+    const r = Number(document.getElementById('s-rate').value || 0);
+    const d = Number(document.getElementById('s-disc').value || 0);
+    const p = Number(document.getElementById('s-paid').value || 0);
+    const amt = Math.round(w * r);
+    document.getElementById('s-amount').value = amt;
+    document.getElementById('s-due').value = Math.max(0, amt - d - p);
+  };
+
+  document.getElementById('sale-form').onsubmit = e => {
+    e.preventDefault();
+    let weight = Number(document.getElementById('s-weight').value);
+    if (weight <= 0) return toast('Enter a valid weight.');
+
+    const finalizeSale = (finalWeight) => {
+      let custId = document.getElementById('s-cust').value;
+      let custName = '';
+      if (custId === '__new__') {
+        const name = document.getElementById('nc-name').value.trim();
+        if (!name) return toast('Enter new customer name.');
+        const newId = Math.max(0, ...db.customers.map(c => c.id)) + 1;
+        db.customers.push({
+          id: newId, name,
+          phone: document.getElementById('nc-phone').value.trim(),
+          address: document.getElementById('nc-addr').value.trim(),
+          email: document.getElementById('nc-email').value.trim()
+        });
+        custId = newId; custName = name;
+        logActivity('ADD', 'Customers', `Added new customer ${name} during sale`);
+      } else {
+        custId = Number(custId);
+        custName = db.customers.find(c => c.id === custId)?.name || 'Customer';
+      }
+
+      const rate = Number(document.getElementById('s-rate').value);
+      const disc = Number(document.getElementById('s-disc').value || 0);
+      const amount = Math.round(finalWeight * rate);
+      const paid = Math.min(amount - disc, Number(document.getElementById('s-paid').value || 0));
+      const due = Math.max(0, amount - disc - paid);
+      const rec = {
+        id: sale ? sale.id : genId(),
+        date: document.getElementById('s-date').value,
+        customerId: custId, customerName: custName,
+        weight: finalWeight, rate, amount, paid, due, discount: disc,
+        notes: document.getElementById('s-notes').value.trim()
+      };
+
+      if (sale) {
+        const idx = db.sales.findIndex(x => x.id === sale.id);
+        db.sales[idx] = rec;
+        logActivity('EDIT', 'Sales', `Updated sale #${rec.id} for ${rec.customerName} (${rec.weight}kg, ${fmtMoney(rec.amount)})`);
+      } else {
+        db.sales.push(rec);
+        logActivity('ADD', 'Sales', `Added sale #${rec.id} for ${rec.customerName} (${rec.weight}kg, ${fmtMoney(rec.amount)})`);
+      }
+      saveDB();
+      closeModal();
+      renderSales();
+      openReceiptModal('sale', rec.id, sale ? 'UPDATED' : 'NEW');
+    };
+
+    if (weight > maxAllowed) {
+      if (confirm(`Requested weight (${weight} kg) exceeds available live stock (${maxAllowed} kg).\n\nClick OK to sell ONLY the remaining stock (${maxAllowed} kg), or Cancel to abort.`)) {
+        finalizeSale(maxAllowed);
+      }
+      return;
+    }
+    finalizeSale(weight);
+  };
+}
+
+function deleteSale(id) {
+  if (!isAdmin() || !confirm('Delete this sale record?')) return;
+  const s = db.sales.find(x => x.id === id);
+  db.sales = db.sales.filter(x => x.id !== id);
+  logActivity('DELETE', 'Sales', `Deleted sale #${id} (${s?.customerName}, ${s?.weight}kg)`);
+  renderSales();
+}
+
+// === SUPPLIES / STOCK ===
+function renderSupplies() {
+  const rows = [...db.supplies].sort((a, b) => b.date.localeCompare(a.date));
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Starting Stock: ${db.startingStock.weight} kg (Base Date: ${db.startingStock.date})</div>
+        <button class="btn btn-outline btn-sm" onclick="editStartingStock()">Edit Starting Stock</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Supply / Stock Records</div>
+        <button class="btn btn-primary" onclick="openSupplyModal()">+ Add Stock</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Supplier</th><th>Weight</th><th>Rate</th><th>Amount</th><th>Paid</th><th>Due</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${rows.map(s => `
+              <tr>
+                <td>${s.date}</td>
+                <td><strong>${s.supplierName}</strong></td>
+                <td>${s.weight} kg</td>
+                <td>${fmtMoney(s.rate)}</td>
+                <td>${fmtMoney(s.amount)}</td>
+                <td>${fmtMoney(s.paid)}</td>
+                <td style="color:${s.due>0?'var(--danger)':'var(--success)'};font-weight:700">${fmtMoney(s.due)}</td>
+                <td>
+                  <button class="btn btn-outline btn-sm" onclick="openSupplyModal('${s.id}')">Edit</button>
+                  <button class="btn btn-info btn-sm" onclick="openReceiptModal('supply','${s.id}','RECEIPT')">🖨 Receipt</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteSupply('${s.id}')">Del</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function editStartingStock() {
+  const val = prompt('Enter Starting Stock (kg):', db.startingStock.weight);
+  if (val === null || isNaN(val)) return;
+  db.startingStock.weight = Number(val);
+  logActivity('EDIT', 'Stock', `Updated starting stock to ${val} kg`);
+  renderSupplies();
+}
+
+function openSupplyModal(editId = null) {
+  const sup = editId ? db.supplies.find(s => s.id === editId) : null;
+  openModal(`
+    <div class="modal-header">
+      <h3>${sup ? 'Edit Stock Supply' : 'Add New Stock'}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <form id="sup-form">
+      <div class="form-row">
+        <div class="form-group"><label>Date</label><input type="date" id="sp-date" value="${sup ? sup.date : getTodayDate()}" required></div>
+        <div class="form-group">
+          <label>Supplier</label>
+          <select id="sp-sup" onchange="document.getElementById('new-sup-box').classList.toggle('hidden', this.value !== '__new__')">
+            ${db.suppliers.map(s => `<option value="${s.id}" ${sup && sup.supplierId==s.id?'selected':''}>${s.name}</option>`).join('')}
+            <option value="__new__">+ Add New Supplier</option>
+          </select>
+        </div>
+      </div>
+      <div id="new-sup-box" class="inline-box hidden">
+        <div style="font-weight:700;font-size:0.84rem;margin-bottom:8px;">New Supplier Details</div>
+        <div class="form-row">
+          <div class="form-group"><label>Name *</label><input id="ns-name" placeholder="Supplier name"></div>
+          <div class="form-group"><label>Phone</label><input id="ns-phone" placeholder="Phone"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Address</label><input id="ns-addr" placeholder="Address"></div>
+          <div class="form-group"><label>Email (Optional)</label><input id="ns-email" type="email" placeholder="Email"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Weight (kg)</label><input type="number" step="0.1" id="sp-weight" value="${sup ? sup.weight : ''}" required oninput="calcSup()"></div>
+        <div class="form-group"><label>Rate (₹/kg)</label><input type="number" id="sp-rate" value="${sup ? sup.rate : 200}" required oninput="calcSup()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Amount (₹)</label><input type="number" id="sp-amount" value="${sup ? sup.amount : 0}" readonly></div>
+        <div class="form-group"><label>Paid (₹)</label><input type="number" id="sp-paid" value="${sup ? sup.paid : 0}" oninput="calcSup()"></div>
+      </div>
+      <div class="form-group"><label>Due (₹)</label><input type="number" id="sp-due" value="${sup ? sup.due : 0}" readonly></div>
+      <div class="form-group"><label>Notes</label><input id="sp-notes" value="${sup ? sup.notes : ''}"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">${sup ? 'Update Stock' : 'Save Stock'}</button>
+    </form>
+  `);
+
+  window.calcSup = () => {
+    const w = Number(document.getElementById('sp-weight').value || 0);
+    const r = Number(document.getElementById('sp-rate').value || 0);
+    const p = Number(document.getElementById('sp-paid').value || 0);
+    const amt = Math.round(w * r);
+    document.getElementById('sp-amount').value = amt;
+    document.getElementById('sp-due').value = Math.max(0, amt - p);
+  };
+
+  document.getElementById('sup-form').onsubmit = e => {
+    e.preventDefault();
+    let supId = document.getElementById('sp-sup').value;
+    let supName = '';
+    if (supId === '__new__') {
+      const name = document.getElementById('ns-name').value.trim();
+      if (!name) return toast('Enter new supplier name.');
+      const newId = Math.max(0, ...db.suppliers.map(s => s.id)) + 1;
+      db.suppliers.push({
+        id: newId, name,
+        phone: document.getElementById('ns-phone').value.trim(),
+        address: document.getElementById('ns-addr').value.trim(),
+        email: document.getElementById('ns-email').value.trim()
+      });
+      supId = newId; supName = name;
+      logActivity('ADD', 'Suppliers', `Added new supplier ${name} during stock entry`);
+    } else {
+      supId = Number(supId);
+      supName = db.suppliers.find(s => s.id === supId)?.name || 'Supplier';
+    }
+
+    const weight = Number(document.getElementById('sp-weight').value);
+    const rate = Number(document.getElementById('sp-rate').value);
+    const amount = Math.round(weight * rate);
+    const paid = Number(document.getElementById('sp-paid').value || 0);
+    const due = Math.max(0, amount - paid);
+    const rec = {
+      id: sup ? sup.id : genId(),
+      date: document.getElementById('sp-date').value,
+      supplierId: supId, supplierName: supName,
+      weight, rate, amount, paid, due,
+      notes: document.getElementById('sp-notes').value.trim()
+    };
+
+    if (sup) {
+      db.supplies[db.supplies.findIndex(x => x.id === sup.id)] = rec;
+      logActivity('EDIT', 'Stock', `Updated stock #${rec.id} from ${rec.supplierName} (${rec.weight}kg)`);
+    } else {
+      db.supplies.push(rec);
+      logActivity('ADD', 'Stock', `Added stock #${rec.id} from ${rec.supplierName} (${rec.weight}kg)`);
+    }
+    saveDB();
+    closeModal();
+    renderSupplies();
+    openReceiptModal('supply', rec.id, sup ? 'UPDATED' : 'NEW');
+  };
+}
+
+function deleteSupply(id) {
+  if (!confirm('Delete this stock record?')) return;
+  const s = db.supplies.find(x => x.id === id);
+  db.supplies = db.supplies.filter(x => x.id !== id);
+  logActivity('DELETE', 'Stock', `Deleted stock #${id} (${s?.supplierName}, ${s?.weight}kg)`);
+  renderSupplies();
+}
+
+// === CUSTOMERS, SUPPLIERS, USERS ===
+function renderCustomers() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Customers</div>
+        <button class="btn btn-primary" onclick="openEntityModal('customer')">+ Add Customer</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Address</th><th>Email</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${db.customers.map(c => `
+              <tr>
+                <td>${c.id}</td><td><strong>${c.name}</strong></td><td>${c.phone||'-'}</td><td>${c.address||'-'}</td><td>${c.email||'-'}</td>
+                <td>
+                  <button class="btn btn-info btn-sm" onclick="openEmailModal('customer', ${c.id})">✉ Email</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteEntity('customers', ${c.id})">Del</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderSuppliers() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Suppliers</div>
+        <button class="btn btn-primary" onclick="openEntityModal('supplier')">+ Add Supplier</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Address</th><th>Email</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${db.suppliers.map(s => `
+              <tr>
+                <td>${s.id}</td><td><strong>${s.name}</strong></td><td>${s.phone||'-'}</td><td>${s.address||'-'}</td><td>${s.email||'-'}</td>
+                <td>
+                  <button class="btn btn-info btn-sm" onclick="openEmailModal('supplier', ${s.id})">✉ Email</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteEntity('suppliers', ${s.id})">Del</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function openEntityModal(type) {
+  const isCust = type === 'customer';
+  openModal(`
+    <div class="modal-header"><h3>Add ${isCust?'Customer':'Supplier'}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <form id="ent-form">
+      <div class="form-group"><label>Name *</label><input id="e-name" required></div>
+      <div class="form-group"><label>Phone</label><input id="e-phone"></div>
+      <div class="form-group"><label>Address</label><input id="e-addr"></div>
+      <div class="form-group"><label>Email (Optional)</label><input id="e-email" type="email"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Save</button>
+    </form>
+  `);
+  document.getElementById('ent-form').onsubmit = e => {
+    e.preventDefault();
+    const arr = isCust ? db.customers : db.suppliers;
+    const id = Math.max(0, ...arr.map(x => x.id)) + 1;
+    const item = {
+      id, name: document.getElementById('e-name').value.trim(),
+      phone: document.getElementById('e-phone').value.trim(),
+      address: document.getElementById('e-addr').value.trim(),
+      email: document.getElementById('e-email').value.trim()
+    };
+    arr.push(item);
+    logActivity('ADD', isCust?'Customers':'Suppliers', `Added ${item.name}`);
+    closeModal();
+    isCust ? renderCustomers() : renderSuppliers();
+  };
+}
+
+function deleteEntity(key, id) {
+  if (!confirm('Delete this record?')) return;
+  const item = db[key].find(x => x.id === id);
+  db[key] = db[key].filter(x => x.id !== id);
+  logActivity('DELETE', key, `Deleted ${item?.name || id}`);
+  key === 'customers' ? renderCustomers() : renderSuppliers();
+}
+
+function renderUsers() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Users</div>
+        <div>
+          <button class="btn btn-primary btn-sm" onclick="openUserModal()">+ Add User</button>
+          <button class="btn btn-danger btn-sm" onclick="resetDemoData()">Reset Demo Data</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Username</th><th>Role</th><th>Email</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${db.users.map(u => `
+              <tr>
+                <td>${u.id}</td><td><strong>${u.username}</strong></td>
+                <td><span class="badge ${u.role==='Admin'?'badge-red':'badge-blue'}">${u.role}</span></td>
+                <td>${u.email||'-'}</td>
+                <td>
+                  <button class="btn btn-info btn-sm" onclick="openEmailModal('user', ${u.id})">✉ Email</button>
+                  ${u.id !== currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Del</button>` : ''}
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function openUserModal() {
+  openModal(`
+    <div class="modal-header"><h3>Add User</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <form id="u-form">
+      <div class="form-group"><label>Username *</label><input id="u-name" required></div>
+      <div class="form-group"><label>Password *</label><input id="u-pass" required></div>
+      <div class="form-group"><label>Role</label><select id="u-role"><option value="Staff">Staff</option><option value="Admin">Admin</option></select></div>
+      <div class="form-group"><label>Email (Optional)</label><input id="u-email" type="email"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Save User</button>
+    </form>
+  `);
+  document.getElementById('u-form').onsubmit = e => {
+    e.preventDefault();
+    const id = Math.max(0, ...db.users.map(x => x.id)) + 1;
+    const u = {
+      id, username: document.getElementById('u-name').value.trim(),
+      password: document.getElementById('u-pass').value,
+      role: document.getElementById('u-role').value,
+      email: document.getElementById('u-email').value.trim()
+    };
+    db.users.push(u);
+    logActivity('ADD', 'Users', `Added user ${u.username} (${u.role})`);
+    closeModal(); renderUsers();
+  };
+}
+
+function deleteUser(id) {
+  if (!confirm('Delete this user?')) return;
+  const u = db.users.find(x => x.id === id);
+  db.users = db.users.filter(x => x.id !== id);
+  logActivity('DELETE', 'Users', `Deleted user ${u?.username}`);
+  renderUsers();
+}
+
+function resetDemoData() {
+  if (!confirm('Reset all data back to default demo records?')) return;
+  db = getDefaultData();
+  saveDB();
+  toast('Demo data restored.');
+  navigate('dashboard');
+}
+
+// === ADMIN-ONLY EMAIL COMPOSER ===
+function openEmailModal(type, id) {
+  if (!isAdmin()) return;
+  let to = '', name = '', body = '', subject = 'CCMA Account Information';
+  const from = currentUser.email || 'surajchickencenter2026@gmail.com';
+
+  if (type === 'customer') {
+    const c = db.customers.find(x => x.id === id);
+    const sales = db.sales.filter(s => s.customerId === id);
+    const due = sales.reduce((a, b) => a + Number(b.due), 0);
+    to = c?.email || ''; name = c?.name || 'Customer';
+    subject = `CCMA Payment / Due Notice — ${name}`;
+    body = `Dear ${name},\n\nThis is a reminder from Chicken Centre Management Application (CCMA).\nTotal Pending Due: ${fmtMoney(due)}\n\nPlease settle your balance at your earliest convenience.\nThank you!`;
+  } else if (type === 'supplier') {
+    const s = db.suppliers.find(x => x.id === id);
+    const sups = db.supplies.filter(x => x.supplierId === id);
+    const due = sups.reduce((a, b) => a + Number(b.due), 0);
+    to = s?.email || ''; name = s?.name || 'Supplier';
+    subject = `CCMA Supplier Statement — ${name}`;
+    body = `Dear ${name},\n\nHere is your current account summary from CCMA.\nTotal Pending Balance: ${fmtMoney(due)}\n\nRegards,\nCCMA Admin`;
+  } else {
+    const u = db.users.find(x => x.id === id);
+    to = u?.email || ''; name = u?.username || 'User';
+    subject = `CCMA Account Details — ${name}`;
+    body = `Hello ${name},\n\nYour CCMA role is ${u?.role}.\n\nRegards,\nCCMA Admin`;
+  }
+
+  openModal(`
+    <div class="modal-header"><h3>✉ Email Composer (${name})</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="form-group">
+      <label>From <button type="button" class="btn btn-outline btn-sm" style="float:right;" onclick="copyText(document.getElementById('em-from').value,'From copied')">Copy</button></label>
+      <input id="em-from" value="${from}" oninput="syncMailto()">
+    </div>
+    <div class="form-group">
+      <label>To <button type="button" class="btn btn-outline btn-sm" style="float:right;" onclick="copyText(document.getElementById('em-to').value,'To copied')">Copy</button></label>
+      <input id="em-to" type="email" value="${to}" placeholder="Enter email address" oninput="syncMailto()">
+    </div>
+    <div class="form-group">
+      <label>Subject <button type="button" class="btn btn-outline btn-sm" style="float:right;" onclick="copyText(document.getElementById('em-sub').value,'Subject copied')">Copy</button></label>
+      <input id="em-sub" value="${subject}" oninput="syncMailto()">
+    </div>
+    <div class="form-group">
+      <label>Message Body <button type="button" class="btn btn-outline btn-sm" style="float:right;" onclick="copyText(document.getElementById('em-body').value,'Body copied')">Copy</button></label>
+      <textarea id="em-body" rows="6" oninput="syncMailto()">${body}</textarea>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a id="mailto-btn" class="btn btn-primary" href="#" style="flex:1;">Open in Email App</a>
+      <button type="button" class="btn btn-outline" onclick="copyFullEmail()">Copy Full Email</button>
+    </div>
+  `);
+
+  window.syncMailto = () => {
+    const t = encodeURIComponent(document.getElementById('em-to').value.trim());
+    const s = encodeURIComponent(document.getElementById('em-sub').value);
+    const b = encodeURIComponent(document.getElementById('em-body').value);
+    document.getElementById('mailto-btn').href = `mailto:${t}?subject=${s}&body=${b}`;
+  };
+  window.copyFullEmail = () => {
+    const txt = `From: ${document.getElementById('em-from').value}\nTo: ${document.getElementById('em-to').value}\nSubject: ${document.getElementById('em-sub').value}\n\n${document.getElementById('em-body').value}`;
+    copyText(txt, 'Full email copied!');
+  };
+  syncMailto();
+}
+
+// === RECEIPT MODAL & IN-PAGE PRINT ===
+function openReceiptModal(type, id, badge) {
+  const isSale = type === 'sale';
+  const rec = isSale ? db.sales.find(x => x.id === id) : db.supplies.find(x => x.id === id);
+  if (!rec) return;
+  const party = isSale ? rec.customerName : rec.supplierName;
+  const receiptHtml = `
+    <div style="border:1px solid #ccc;padding:16px;border-radius:10px;max-width:360px;margin:0 auto;font-family:monospace;">
+      <div style="text-align:center;margin-bottom:10px;">
+        <img src="${MASCOT_SVG}" style="width:48px;height:48px;"><br>
+        <strong style="font-size:1rem;">Chicken Centre Management Application</strong><br>
+        <small>(CCMA) — ${isSale ? 'SALES RECEIPT' : 'STOCK RECEIPT'} [${badge}]</small>
+      </div>
+      <hr style="margin:8px 0;border:none;border-top:1px dashed #999;">
+      <div>Receipt ID: <strong>${rec.id}</strong></div>
+      <div>Date: ${rec.date}</div>
+      <div>${isSale ? 'Customer' : 'Supplier'}: <strong>${party}</strong></div>
+      <hr style="margin:8px 0;border:none;border-top:1px dashed #999;">
+      <div>Weight: ${rec.weight} kg × ${fmtMoney(rec.rate)}</div>
+      <div>Total Amount: <strong>${fmtMoney(rec.amount)}</strong></div>
+      ${isSale && rec.discount ? `<div>Discount: ${fmtMoney(rec.discount)}</div>` : ''}
+      <div>Paid: ${fmtMoney(rec.paid)}</div>
+      <div>Due: <strong>${fmtMoney(rec.due)}</strong></div>
+      ${rec.notes ? `<div>Notes: ${rec.notes}</div>` : ''}
+      <hr style="margin:8px 0;border:none;border-top:1px dashed #999;">
+      <div style="text-align:center;font-size:0.78rem;">Printed: ${new Date().toLocaleString()}</div>
+    </div>`;
+
+  const plainText = `CCMA ${isSale?'SALES':'STOCK'} RECEIPT [${badge}]\nID: ${rec.id}\nDate: ${rec.date}\n${isSale?'Customer':'Supplier'}: ${party}\nWeight: ${rec.weight} kg @ ${fmtMoney(rec.rate)}\nAmount: ${fmtMoney(rec.amount)}\nPaid: ${fmtMoney(rec.paid)}\nDue: ${fmtMoney(rec.due)}`;
+
+  openModal(`
+    <div class="modal-header"><h3>Receipt Preview</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    ${receiptHtml}
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn btn-primary" style="flex:1;" onclick='printHtml(${JSON.stringify(receiptHtml)})'>🖨 Print Receipt</button>
+      <button class="btn btn-outline" onclick='copyText(${JSON.stringify(plainText)},"Receipt text copied!")'>Copy Text</button>
+    </div>
+  `);
+}
+
+function printHtml(html) {
+  const area = document.getElementById('print-area');
+  area.innerHTML = html;
+  document.body.classList.add('printing-mode');
+  window.print();
+  setTimeout(() => { document.body.classList.remove('printing-mode'); area.innerHTML = ''; }, 500);
+}
+
+// === REPORTS ===
+function renderReports() {
+  const today = getTodayDate();
+  const monthStart = today.slice(0, 7) + '-01';
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header"><div class="card-title">Generate Report</div></div>
+      <div class="form-row">
+        <div class="form-group"><label>Report Type</label>
+          <select id="rep-type"><option value="customer">Customer Sales Report</option><option value="supplier">Supplier Stock Report</option></select>
+        </div>
+        <div class="form-group"><label>Start Date</label><input type="date" id="rep-start" value="${monthStart}"></div>
+        <div class="form-group"><label>End Date</label><input type="date" id="rep-end" value="${today}"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="runReport()">Generate</button>
+        <button class="btn btn-info" onclick="printCurrentReport()">🖨 Print Report</button>
+        <button class="btn btn-outline" onclick="exportReportCSV()">⬇ Export CSV</button>
+      </div>
+    </div>
+    <div id="report-output" class="card">Click <strong>Generate</strong> to view report.</div>
+  `;
+  runReport();
+}
+
+let lastReportRows = [];
+let lastReportHtml = '';
+
+function runReport() {
+  const type = document.getElementById('rep-type').value;
+  const sDate = document.getElementById('rep-start').value;
+  const eDate = document.getElementById('rep-end').value;
+  const list = (type === 'customer' ? db.sales : db.supplies).filter(x => x.date >= sDate && x.date <= eDate);
+  lastReportRows = list;
+
+  const totKg = list.reduce((a, b) => a + Number(b.weight), 0);
+  const totAmt = list.reduce((a, b) => a + Number(b.amount), 0);
+  const totPaid = list.reduce((a, b) => a + Number(b.paid), 0);
+  const totDue = list.reduce((a, b) => a + Number(b.due), 0);
+
+  lastReportHtml = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <img src="${MASCOT_SVG}" style="width:42px;height:42px;">
+      <div><strong>Chicken Centre Management Application (CCMA)</strong><br><small>${type==='customer'?'Customer Sales':'Supplier Stock'} Report (${sDate} to ${eDate})</small></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Name</th><th>Weight</th><th>Rate</th><th>Amount</th><th>Paid</th><th>Due</th></tr></thead>
+        <tbody>
+          ${list.map(r => `<tr><td>${r.date}</td><td>${type==='customer'?r.customerName:r.supplierName}</td><td>${r.weight} kg</td><td>${fmtMoney(r.rate)}</td><td>${fmtMoney(r.amount)}</td><td>${fmtMoney(r.paid)}</td><td>${fmtMoney(r.due)}</td></tr>`).join('')}
+          <tr style="font-weight:700;background:#f8f9fa;"><td colspan="2">TOTAL</td><td>${totKg} kg</td><td>-</td><td>${fmtMoney(totAmt)}</td><td>${fmtMoney(totPaid)}</td><td>${fmtMoney(totDue)}</td></tr>
+        </tbody>
+      </table>
+    </div>`;
+  document.getElementById('report-output').innerHTML = lastReportHtml;
+}
+
+function printCurrentReport() { if (lastReportHtml) printHtml(lastReportHtml); }
+function exportReportCSV() {
+  if (!lastReportRows.length) return toast('No rows to export.');
+  const headers = ['Date', 'Name', 'Weight', 'Rate', 'Amount', 'Paid', 'Due'];
+  const csv = [headers.join(','), ...lastReportRows.map(r => [r.date, r.customerName||r.supplierName, r.weight, r.rate, r.amount, r.paid, r.due].join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'ccma_report.csv';
+  a.click();
+  toast('CSV exported!');
+}
+
+// === ADMIN ACTIVITY LOG ===
+function renderLogs() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Admin Activity Log (${db.activityLogs.length})</div>
+        <button class="btn btn-info btn-sm" onclick="printLogs()">🖨 Print Log</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th></tr></thead>
+          <tbody>
+            ${db.activityLogs.length ? db.activityLogs.map(l => `
+              <tr>
+                <td>${l.date}</td><td>${l.time}</td><td>${l.user}</td>
+                <td><span class="badge ${l.action==='DELETE'?'badge-red':l.action==='EDIT'?'badge-amber':'badge-green'}">${l.action}</span></td>
+                <td>${l.module}</td><td>${l.details}</td>
+              </tr>`).join('') : '<tr><td colspan="6">No activity recorded yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function printLogs() { printHtml(document.getElementById('main-content').innerHTML); }
+
+// === MODAL HELPERS ===
+function openModal(html) {
+  document.getElementById('modal-box').innerHTML = html;
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+</script>
+</body>
+</html>
